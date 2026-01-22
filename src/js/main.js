@@ -35,15 +35,17 @@ let productSec= document.getElementById("products-grid");
 let searched;
 let searchIn =document.getElementById("product-search-input");
 let productsSearch;
-let logMealBtn = document.getElementById("log-meal-button");
+let logMealBtn = document.getElementById("log-meal-btn");
 let logModal = document.getElementById("log-meal-modal");
 let logModalClose =document.getElementById("cancel-log-meal");
 let addLogedBtn = document.getElementById("confirm-log-meal");
 let logedRes =[];
-let displayLogSec=document.getElementById("foodlog-today-section")
+let displayLogSec=document.getElementById("foodlog-today-section");
+let myLog = document.getElementById("mylog");
+let meals = JSON.parse(localStorage.getItem("mealsLog")) || [];
 
-// document.getElementsByTagName("h1").innerHTML=`hello`
-// console.log( productBtn,mealBtn,logBtn,mealSec,prodSec,logSec)
+
+
  sidebtn.addEventListener("click", function (e) {
     e.stopPropagation();
    sidebar.classList.add("open");
@@ -76,7 +78,7 @@ buttons.forEach(function(btn, index) {
     btn.classList.remove("text-gray-600", "hover:bg-gray-50");
     sections[index].style.display = "block";
 
-    // if(sections[index]==0){
+   //if(sections[index]==0){
     //   title.innerHTML = "Meals & Recipes";
     // } else if(sections[index]== 1){
     //   title.innerHTML = "Product Scanner";
@@ -123,7 +125,7 @@ buttons.forEach(function(btn, index) {
   for( let i=0;i< allMeals.length ;i++ ){
     cartona+=`<div 
                 class="recipe-card bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-all cursor-pointer group"
-                data-meal-id="52772"
+                data-meal-id="${allMeals[i].id}"
               >
                 <div  class="relative h-48 overflow-hidden">
                   <img
@@ -184,6 +186,7 @@ buttons.forEach(function(btn, index) {
        if (idDetails.status===200|| areas.ok){
        let idData = await idDetails.json();
       let currRes=  idData.result;
+     
       detailsSec.style.display = "block";
             mealSec.style.display = "none";
             let currIngre=Array.from(currRes.ingredients);
@@ -315,11 +318,157 @@ for(let m=0 ; m<currIngre.length;m++)
             <button
               id="log-meal-btn"
               class="flex items-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-all"
-              data-meal-id="${currRes.id}"
             >
               <i class="fa-solid fa-clipboard-list"></i>
               <span>Log This Meal</span>
             </button>
+            <div
+            class="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+            id="log-meal-modal"
+            style="display: none"
+          >
+            <div class="bg-white rounded-2xl p-6 max-w-md w-full mx-4">
+              <div class="flex items-center gap-4 mb-6">
+                <img
+                  src="${currRes.thumbnail}"
+                  alt="${currRes.name}"
+                  class="w-16 h-16 rounded-xl object-cover"
+                />
+                <div>
+                  <h3 class="text-xl font-bold text-gray-900">Log This Meal</h3>
+                  <p class="text-gray-500 text-sm">${currRes.name}</p>
+                </div>
+              </div>
+
+              <div class="mb-6">
+                <label class="block text-sm font-semibold text-gray-700 mb-2"
+                  >Number of Servings</label
+                >
+                <div class="flex items-center gap-3">
+                  <button
+                    id="decrease-servings"
+                    class="w-10 h-10 rounded-lg bg-gray-100 hover:bg-gray-200 flex items-center justify-center"
+                  >
+                    <i class="text-gray-600" data-fa-i2svg=""
+                      ><svg
+                        class="svg-inline--fa fa-minus"
+                        data-prefix="fas"
+                        data-icon="minus"
+                        role="img"
+                        viewBox="0 0 448 512"
+                        aria-hidden="true"
+                        data-fa-i2svg=""
+                      >
+                        <path
+                          fill="currentColor"
+                          d="M0 256c0-17.7 14.3-32 32-32l384 0c17.7 0 32 14.3 32 32s-14.3 32-32 32L32 288c-17.7 0-32-14.3-32-32z"
+                        ></path></svg
+                    ></i>
+                  </button>
+                  <input
+                    type="number"
+                    id="meal-servings"
+                    value="1"
+                    min="0.5"
+                    max="10"
+                    step="0.5"
+                    class="w-20 text-center text-xl font-bold border-2 border-gray-200 rounded-lg py-2"
+                  />
+                  <button
+                    id="increase-servings"
+                    class="w-10 h-10 rounded-lg bg-gray-100 hover:bg-gray-200 flex items-center justify-center"
+                  >
+                    <i class="text-gray-600" data-fa-i2svg=""
+                      ><svg
+                        class="svg-inline--fa fa-plus"
+                        data-prefix="fas"
+                        data-icon="plus"
+                        role="img"
+                        viewBox="0 0 448 512"
+                        aria-hidden="true"
+                        data-fa-i2svg=""
+                      >
+                        <path
+                          fill="currentColor"
+                          d="M256 64c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 160-160 0c-17.7 0-32 14.3-32 32s14.3 32 32 32l160 0 0 160c0 17.7 14.3 32 32 32s32-14.3 32-32l0-160 160 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-160 0 0-160z"
+                        ></path></svg
+                    ></i>
+                  </button>
+                </div>
+              </div>
+
+              <div class="bg-emerald-50 rounded-xl p-4 mb-6">
+                <p class="text-sm text-gray-600 mb-2">
+                  Estimated nutrition per serving:
+                </p>
+                <div class="grid grid-cols-4 gap-2 text-center">
+                  <div>
+                    <p
+                      class="text-lg font-bold text-emerald-600"
+                      id="modal-calories"
+                    >
+                      1274
+                    </p>
+                    <p class="text-xs text-gray-500">Calories</p>
+                  </div>
+                  <div>
+                    <p
+                      class="text-lg font-bold text-blue-600"
+                      id="modal-protein"
+                    >
+                      32g
+                    </p>
+                    <p class="text-xs text-gray-500">Protein</p>
+                  </div>
+                  <div>
+                    <p
+                      class="text-lg font-bold text-amber-600"
+                      id="modal-carbs"
+                    >
+                      240g
+                    </p>
+                    <p class="text-xs text-gray-500">Carbs</p>
+                  </div>
+                  <div>
+                    <p class="text-lg font-bold text-purple-600" id="modal-fat">
+                      45g
+                    </p>
+                    <p class="text-xs text-gray-500">Fat</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex gap-3">
+                <button
+                  id="cancel-log-meal"
+                  class="flex-1 py-3 bg-gray-100 text-gray-700 rounded-xl font-semibold hover:bg-gray-200 transition-all"
+                >
+                  Cancel
+                </button>
+                <button
+                  id="confirm-log-meal"
+                  class="flex-1 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-all"
+                >
+                  <i class="mr-2" data-fa-i2svg=""
+                    ><svg
+                      class="svg-inline--fa fa-clipboard-list"
+                      data-prefix="fas"
+                      data-icon="clipboard-list"
+                      role="img"
+                      viewBox="0 0 384 512"
+                      aria-hidden="true"
+                      data-fa-i2svg=""
+                    >
+                      <path
+                        fill="currentColor"
+                        d="M311.4 32l8.6 0c35.3 0 64 28.7 64 64l0 352c0 35.3-28.7 64-64 64L64 512c-35.3 0-64-28.7-64-64L0 96C0 60.7 28.7 32 64 32l8.6 0C83.6 12.9 104.3 0 128 0L256 0c23.7 0 44.4 12.9 55.4 32zM248 112c13.3 0 24-10.7 24-24s-10.7-24-24-24L136 64c-13.3 0-24 10.7-24 24s10.7 24 24 24l112 0zM128 256a32 32 0 1 0 -64 0 32 32 0 1 0 64 0zm32 0c0 13.3 10.7 24 24 24l112 0c13.3 0 24-10.7 24-24s-10.7-24-24-24l-112 0c-13.3 0-24 10.7-24 24zm0 128c0 13.3 10.7 24 24 24l112 0c13.3 0 24-10.7 24-24s-10.7-24-24-24l-112 0c-13.3 0-24 10.7-24 24zM96 416a32 32 0 1 0 0-64 32 32 0 1 0 0 64z"
+                      ></path></svg
+                  ></i>
+                  Log Meal
+                </button>
+              </div>
+            </div>
+          </div>
           </div>
           <!-- Main Content Grid -->
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -504,8 +653,112 @@ for(let m=0 ; m<currIngre.length;m++)
           </div>
         </div>
     `
+logMealBtn = document.getElementById("log-meal-btn");
+logModal = document.getElementById("log-meal-modal");
+
+
      logTheMeal(currRes);
-                 }}})
+               return (currRes,myLog);
+               function logTheMeal(currRes){
+logMealBtn.addEventListener("click", function() {
+    logModal.style.display = "flex"; 
+});
+logModalClose = document.getElementById("cancel-log-meal");
+logModalClose.addEventListener("click", function() {
+    logModal.style.display = "none";
+});
+let confirmLogBtn = document.getElementById("confirm-log-meal");
+
+confirmLogBtn.addEventListener("click", function() {
+    meals.push(currRes);
+    localStorage.setItem("meals", JSON.stringify(meals));
+
+        logModal.style.display = "none";
+        document.addEventListener("click", function (e) {
+  if (e.target.closest("#confirm-log-meal")) {
+
+
+    Swal.fire({
+      icon: "success",
+      title: "Meal Logged!",
+      html: `
+        <p class="text-gray-600">
+          Meal added successfully.
+        </p>
+      `,
+      showConfirmButton: false,
+      timer: 2500,
+      timerProgressBar: true
+    });
+  }
+});
+let logedMeals = localStorage.getItem("meals");
+let displayLoged = JSON.parse(logedMeals);
+console.log(displayLoged)
+let logedItems = document.getElementById("logedItems");
+let mylogging =``
+for(let i=0;i<displayLoged.length;i++){
+mylogging+=`<div class="flex items-center justify-between bg-gray-50 rounded-xl p-4 hover:bg-gray-100 transition-all">
+                        <div class="flex items-center gap-4">
+                            <img src="${displayLoged[i].thumbnail}" alt="${displayLoged[i].name}" class="w-14 h-14 rounded-xl object-cover">
+                            <div>
+                                <p class="font-semibold text-gray-900">${displayLoged[i].name}</p>
+                                <p class="text-sm text-gray-500">
+                                    1 serving
+                                    <span class="mx-1">•</span>
+                                    <span class="text-emerald-600">Recipe</span>
+                                </p>
+                                <p class="text-xs text-gray-400 mt-1">9:33 PM</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <div class="text-right">
+                                <p class="text-lg font-bold text-emerald-600">${displayLoged[i].name}</p>
+                                <p class="text-xs text-gray-500">kcal</p>
+                            </div>
+                            <div class="hidden md:flex gap-2 text-xs text-gray-500">
+                                <span class="px-2 py-1 bg-blue-50 rounded">${displayLoged[i].name}g P</span>
+                                <span class="px-2 py-1 bg-amber-50 rounded">${displayLoged[i].carb}g C</span>
+                                <span class="px-2 py-1 bg-purple-50 rounded">${displayLoged[i].fat}g F</span>
+                            </div>
+                            <button class="remove-foodlog-item text-gray-400 hover:text-red-500 transition-all p-2" data-index="4">
+                                <i data-fa-i2svg=""><svg class="svg-inline--fa fa-trash-can" data-prefix="fas" data-icon="trash-can" role="img" viewBox="0 0 448 512" aria-hidden="true" data-fa-i2svg=""><path fill="currentColor" d="M136.7 5.9C141.1-7.2 153.3-16 167.1-16l113.9 0c13.8 0 26 8.8 30.4 21.9L320 32 416 32c17.7 0 32 14.3 32 32s-14.3 32-32 32L32 96C14.3 96 0 81.7 0 64S14.3 32 32 32l96 0 8.7-26.1zM32 144l384 0 0 304c0 35.3-28.7 64-64 64L96 512c-35.3 0-64-28.7-64-64l0-304zm88 64c-13.3 0-24 10.7-24 24l0 192c0 13.3 10.7 24 24 24s24-10.7 24-24l0-192c0-13.3-10.7-24-24-24zm104 0c-13.3 0-24 10.7-24 24l0 192c0 13.3 10.7 24 24 24s24-10.7 24-24l0-192c0-13.3-10.7-24-24-24zm104 0c-13.3 0-24 10.7-24 24l0 192c0 13.3 10.7 24 24 24s24-10.7 24-24l0-192c0-13.3-10.7-24-24-24z"></path></svg></i>
+                            </button>
+                        </div>
+                    </div>`
+}
+
+// console.log(mylogging)
+if(displayLoged){
+  console.log(logedItems,mylogging)
+   logedItems.innerHTML=mylogging;
+}
+
+
+
+
+});
+
+     console.log(currRes,logModal,logMealBtn)
+
+     
+document.addEventListener("click",function(e){
+console.log(e.target);
+if (e.target.closest("#log-meal-btn")){
+  logMealBtn=e.target ;
+}
+
+
+logMealBtn.addEventListener("click",function(){
+myLog.style.display = "block";
+console.log(myLog)
+})
+
+})
+}
+              
+              } 
+                 }})
       }}
   async function getArea(){
  let areas = await fetch("https://nutriplan-api.vercel.app/api/meals/areas");
@@ -678,234 +931,10 @@ function searchProducts(){
 }
 
 
-// function logTheMeal(currRes){
-//   logBtn.addEventListener("click",function(){
-//     logModal.style.display ="block";
-//   })
-//    logModal.addEventListener("click", function (e) {
-//    e.stopPropagation();
-//  });
-//  window.addEventListener("click", function () {
-//    logModal.style.display ="none";
-//  });
-//   logModalClose.addEventListener("click", function () {
-//     logModal.style.display ="none";
-//  });
-//  logModal.innerHTML=` <div class="bg-white rounded-2xl p-6 max-w-md w-full mx-4">
-//                 <div class="flex items-center gap-4 mb-6">
-//                     <img src="${currRes.thumbnail}" alt="${currRes.recipeName}" class="w-16 h-16 rounded-xl object-cover">
-//                     <div>
-//                         <h3 class="text-xl font-bold text-gray-900">Log This Meal</h3>
-//                         <p class="text-gray-500 text-sm">${currRes.recipeName}</p>
-//                     </div>
-//                 </div>
-                
-//                 <div class="mb-6">
-//                     <label class="block text-sm font-semibold text-gray-700 mb-2">Number of Servings</label>
-//                     <div class="flex items-center gap-3">
-//                         <button id="decrease-servings" class="w-10 h-10 rounded-lg bg-gray-100 hover:bg-gray-200 flex items-center justify-center">
-//                             <i class="text-gray-600" data-fa-i2svg=""><svg class="svg-inline--fa fa-minus" data-prefix="fas" data-icon="minus" role="img" viewBox="0 0 448 512" aria-hidden="true" data-fa-i2svg=""><path fill="currentColor" d="M0 256c0-17.7 14.3-32 32-32l384 0c17.7 0 32 14.3 32 32s-14.3 32-32 32L32 288c-17.7 0-32-14.3-32-32z"></path></svg></i>
-//                         </button>
-//                         <input type="number" id="meal-servings" value="1" min="0.5" max="10" step="0.5" class="w-20 text-center text-xl font-bold border-2 border-gray-200 rounded-lg py-2">
-//                         <button id="increase-servings" class="w-10 h-10 rounded-lg bg-gray-100 hover:bg-gray-200 flex items-center justify-center">
-//                             <i class="text-gray-600" data-fa-i2svg=""><svg class="svg-inline--fa fa-plus" data-prefix="fas" data-icon="plus" role="img" viewBox="0 0 448 512" aria-hidden="true" data-fa-i2svg=""><path fill="currentColor" d="M256 64c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 160-160 0c-17.7 0-32 14.3-32 32s14.3 32 32 32l160 0 0 160c0 17.7 14.3 32 32 32s32-14.3 32-32l0-160 160 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-160 0 0-160z"></path></svg></i>
-//                         </button>
-//                     </div>
-//                 </div>
-                
-                
-//                 <div class="bg-emerald-50 rounded-xl p-4 mb-6">
-//                     <p class="text-sm text-gray-600 mb-2">Estimated nutrition per serving:</p>
-//                     <div class="grid grid-cols-4 gap-2 text-center">
-//                         <div>
-//                             <p class="text-lg font-bold text-emerald-600" id="modal-calories">${currRes.perServing.calories}</p>
-//                             <p class="text-xs text-gray-500">Calories</p>
-//                         </div>
-//                         <div>
-//                             <p class="text-lg font-bold text-blue-600" id="modal-protein">${currRes.perServing.protein}g</p>
-//                             <p class="text-xs text-gray-500">Protein</p>
-//                         </div>
-//                         <div>
-//                             <p class="text-lg font-bold text-amber-600" id="modal-carbs">${currRes.perServing.carbs}g</p>
-//                             <p class="text-xs text-gray-500">Carbs</p>
-//                         </div>
-//                         <div>
-//                             <p class="text-lg font-bold text-purple-600" id="modal-fat">${currRes.perServing.fat}</p>
-//                             <p class="text-xs text-gray-500">Fat</p>
-//                         </div>
-//                     </div>
-//                 </div>
-                
-                
-//                 <div class="flex gap-3">
-//                     <button id="cancel-log-meal" class="flex-1 py-3 bg-gray-100 text-gray-700 rounded-xl font-semibold hover:bg-gray-200 transition-all">
-//                         Cancel
-//                     </button>
-//                     <button id="confirm-log-meal" class="flex-1 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-all">
-//                         <i class="mr-2" data-fa-i2svg=""><svg class="svg-inline--fa fa-clipboard-list" data-prefix="fas" data-icon="clipboard-list" role="img" viewBox="0 0 384 512" aria-hidden="true" data-fa-i2svg=""><path fill="currentColor" d="M311.4 32l8.6 0c35.3 0 64 28.7 64 64l0 352c0 35.3-28.7 64-64 64L64 512c-35.3 0-64-28.7-64-64L0 96C0 60.7 28.7 32 64 32l8.6 0C83.6 12.9 104.3 0 128 0L256 0c23.7 0 44.4 12.9 55.4 32zM248 112c13.3 0 24-10.7 24-24s-10.7-24-24-24L136 64c-13.3 0-24 10.7-24 24s10.7 24 24 24l112 0zM128 256a32 32 0 1 0 -64 0 32 32 0 1 0 64 0zm32 0c0 13.3 10.7 24 24 24l112 0c13.3 0 24-10.7 24-24s-10.7-24-24-24l-112 0c-13.3 0-24 10.7-24 24zm0 128c0 13.3 10.7 24 24 24l112 0c13.3 0 24-10.7 24-24s-10.7-24-24-24l-112 0c-13.3 0-24 10.7-24 24zM96 416a32 32 0 1 0 0-64 32 32 0 1 0 0 64z"></path></svg></i>
-//                         Log Meal
-//                     </button>
-//                 </div>
-//             </div>`
-//             addLogedBtn.addEventListener("click",function(){
-//             logedRes.push(currRes);
-// localStorage.setItem("logedRes", JSON.stringify(logedRes));
 
-//             })
 
-// // }
-// function logTheMeal(currRes) {
 
-//   document.addEventListener("click", function (e) {
-
-//     if (e.target.closest("#log-meal-btn")) {
-//       e.stopPropagation();
-//       logModal.style.display = "flex";
-
-//       logModal.innerHTML = `
-//         <div class="bg-white rounded-2xl p-6 max-w-md w-full mx-4">
-//           <h3 class="text-xl font-bold mb-4">${currRes.name}</h3>
-
-//           <input type="number" id="meal-servings" value="1" min="0.5" step="0.5">
-
-//           <div class="flex gap-3 mt-4">
-//             <button id="cancel-log-meal">Cancel</button>
-//             <button id="confirm-log-meal">Log Meal</button>
-//           </div>
-//         </div>
-//       `;
-//     }
-
-//     if (e.target.id === "cancel-log-meal") {
-//       logModal.style.display = "none";
-//     }
-
-//     if (e.target.id === "confirm-log-meal") {
-
-//       let servings = document.getElementById("meal-servings").value;
-
-//       let logedRes = JSON.parse(localStorage.getItem("logedRes")) || [];
-
-//       logedRes.push({
-//         ...currRes,
-//         servings
-//       });
-
-//       localStorage.setItem("logedRes", JSON.stringify(logedRes));
-//       logModal.style.display = "none";
-//     }
-//   });
-
-//   window.addEventListener("click", function () {
-//     logModal.style.display = "none";
-//   });
-
-//   logModal.addEventListener("click", function (e) {
-//     e.stopPropagation();
-//   });
-
-//   logModal.innerHTML = `
-//     <div class="bg-white rounded-2xl p-6 max-w-md w-full mx-4">
-//       <div class="flex items-center gap-4 mb-6">
-//         <img src="${currRes.thumbnail}" class="w-16 h-16 rounded-xl object-cover">
-//         <div>
-//           <h3 class="text-xl font-bold">Log This Meal</h3>
-//           <p class="text-sm text-gray-500">${currRes.name}</p>
-//         </div>
-//       </div>
-
-//       <div class="mb-6">
-//         <label class="block text-sm font-semibold mb-2">Number of Servings</label>
-//         <div class="flex items-center gap-3">
-//           <button id="decrease-servings">-</button>
-//           <input type="number" id="meal-servings" value="1" min="0.5" step="0.5">
-//           <button id="increase-servings">+</button>
-//         </div>
-//       </div>
-
-//       <div class="flex gap-3">
-//         <button id="cancel-log-meal">Cancel</button>
-//         <button id="confirm-log-meal">Log Meal</button>
-//       </div>
-//     </div>
-//   `;
-//   let servingsInput = document.getElementById("meal-servings");
-
-//   document.getElementById("increase-servings").addEventListener("click", function () {
-//     servingsInput.value = (+servingsInput.value + 0.5).toFixed(1);
-//   });
-
-//   document.getElementById("decrease-servings").addEventListener("click", function () {
-//     if (servingsInput.value > 0.5) {
-//       servingsInput.value = (+servingsInput.value - 0.5).toFixed(1);
-//     }
-//   });
-
-//   document.getElementById("cancel-log-meal").addEventListener("click", function () {
-//     logModal.style.display = "none";
-//   });
-
-//   document.getElementById("confirm-log-meal").addEventListener("click", function () {
-
-//     logedRes = JSON.parse(localStorage.getItem("logedRes")) || [];
-
-//     logedRes.push({
-//       ...currRes,
-//       servings: servingsInput.value,
-//       time: new Date().toLocaleTimeString()
-//     });
-
-//     localStorage.setItem("logedRes", JSON.stringify(logedRes));
-
-//     logModal.style.display = "none";
-//   });
-
-// }
-// خليت شات جي بي تي يكتبهولي وبرضو مبيرنش انا يأست من النقطة دي بعتذر عنها بقى وعدلت عليها كتير وخدت مساعدته ف التعديل وبرضو مفيش فايدة سوري والله بقى 
-function logTheMeal(currRes) {
-
-  document.addEventListener("click", function (e) {
-
-    if (e.target.closest("#log-meal-btn")) {
-      e.stopPropagation();
-      logModal.style.display = "flex";
-
-      logModal.innerHTML = `
-        <div class="bg-white rounded-2xl p-6 max-w-md w-full mx-4">
-          <h3 class="text-xl font-bold mb-4">${currRes.name}</h3>
-
-          <input type="number" id="meal-servings" value="1" min="0.5" step="0.5">
-
-          <div class="flex gap-3 mt-4">
-            <button id="cancel-log-meal">Cancel</button>
-            <button id="confirm-log-meal">Log Meal</button>
-          </div>
-        </div>
-      `;
-    }
-
-    if (e.target.id === "cancel-log-meal") {
-      logModal.style.display = "none";
-    }
-
-    if (e.target.id === "confirm-log-meal") {
-      let servings = document.getElementById("meal-servings").value;
-
-      let logedRes = JSON.parse(localStorage.getItem("logedRes")) || [];
-
-      logedRes.push({
-        ...currRes,
-        servings
-      });
-
-      localStorage.setItem("logedRes", JSON.stringify(logedRes));
-      logModal.style.display = "none";
-    }
-  });
-
-  logModal.addEventListener("click", e => e.stopPropagation());
-  window.addEventListener("click", () => logModal.style.display = "none");
-}
+ 
 
 
 searchProducts();
